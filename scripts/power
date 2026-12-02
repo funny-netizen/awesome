@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Power menu via rofi. Bound to Super+Shift+e in modules/keys.lua.
+
+theme="$HOME/.config/awesome/rofi/power.rasi"
+
+chosen=$(printf '%s\n' "Logout" "Reboot" "Shutdown" |
+    rofi -dmenu -i -p "Power" -line-padding 4 -hide-scrollbar -theme "$theme")
+
+case "$chosen" in
+    Logout)   awesome-client 'awesome.quit()' ;;
+    Reboot)   systemctl reboot ;;
+    Shutdown) systemctl poweroff ;;
+esac

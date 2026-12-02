@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# rofi network menu over nmcli
+
+theme="$HOME/.config/awesome/rofi/config.rasi"
+menu() { rofi -dmenu -i -p "$1" -theme "$theme"; }
+refresh() { awesome-client 'awesome.emit_signal("network::changed")' >/dev/null 2>&1; }
+
+wifi_on=$(nmcli -t radio wifi)
+entries="$([ "$wifi_on" = enabled ] && echo "󰤭  Turn Wi-Fi off" || echo "󰤨  Turn Wi-Fi on")
+󰒓  Edit connections"
+
+if [ "$wifi_on" = enabled ]; then
+    networks=$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null |
+        awk -F: '$2 != "" && !seen[$2]++ {
+            icon = ($1 == "*") ? "󰤨" : "󰤯"
+            lock = ($4 != "") ? "󰌾" : " "
+            printf "%s %s  %s%%  %s\n", icon, lock, $3, $2 }')
+    entries="$networks
+$entries"
+fi
+
+chosen=$(printf '%s\n' "$entries" | menu "Network") || exit 0
+
+case "$chosen" in
+    *"Turn Wi-Fi off")   nmcli radio wifi off ;;
+    *"Turn Wi-Fi on")    nmcli radio wifi on ;;
+    *"Edit connections") nm-connection-editor & exit 0 ;;
+    *)
+        ssid=${chosen##*%  }
+        if [[ $chosen == 󰤨* ]]; then
+            nmcli device wifi disconnect >/dev/null 2>&1 || nmcli connection down id "$ssid"
+        elif nmcli -t -f NAME connection show | grep -qx "$ssid"; then
+            nmcli connection up id "$ssid"
+        elif [[ $chosen == *󰌾* ]]; then
+            password=$(rofi -dmenu -password -p "Password for $ssid" -theme "$theme") || exit 0
+            nmcli device wifi connect "$ssid" password "$password"
+        else
+            nmcli device wifi connect "$ssid"
+        fi
+        ;;
+esac
+
+refresh

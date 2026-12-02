@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# colorscheme [name]   pick a scheme from themes/colors.lua and reload
+
+conf="$HOME/.config/awesome"
+vars="$conf/modules/variables.lua"
+schemes=$(grep -oE '^    [a-z_]+ = \{' "$conf/themes/colors.lua" | awk '{print $1}')
+current=$(sed -n 's/^M.colorscheme = "\(.*\)"/\1/p' "$vars")
+
+name=${1:-$(printf '%s\n' "$schemes" | rofi -dmenu -i -p "Scheme ($current)" \
+    -theme "$conf/rofi/config.rasi")} || exit 0
+[ -n "$name" ] || exit 0
+printf '%s\n' "$schemes" | grep -qx "$name" || { echo "no such scheme: $name" >&2; exit 1; }
+
+sed -i "s/^M.colorscheme = .*/M.colorscheme = \"$name\"/" "$vars"
+awesome-client 'awesome.restart()' >/dev/null 2>&1

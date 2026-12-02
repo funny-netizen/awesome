@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# changevolume up|down|mute [quiet]   (quiet = no notification, used by the bar)
+
+case $1 in
+    up)   pamixer -u; pamixer -i 5 ;;
+    down) pamixer -u; pamixer -d 5 ;;
+    mute) pamixer -t ;;
+    *)    echo "usage: ${0##*/} up|down|mute [quiet]" >&2; exit 1 ;;
+esac
+
+if [ "$2" != quiet ]; then
+    vol=$(pamixer --get-volume)
+    if [ "$(pamixer --get-mute)" = true ]; then
+        notify-send -h string:x-dunst-stack-tag:volume -h int:value:0 "Volume: muted"
+    else
+        notify-send -h string:x-dunst-stack-tag:volume -h "int:value:$vol" "Volume: ${vol}%"
+    fi
+fi
+
+awesome-client 'awesome.emit_signal("volume::changed")' >/dev/null 2>&1
