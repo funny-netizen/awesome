@@ -7,7 +7,7 @@
     configuration {
 	    show-icons: true;
 	    location: 0;
-	    font: "JetBrainsMono Nerd Font 12";	
+	    font: "JetBrainsMono Nerd Font 13";
 	    display-drun: "Launch:";
     }
 
@@ -15,8 +15,10 @@
 	    width: 45%;
 	    transparency: "real";
 	    orientation: vertical;
+        background-color: @bg;
 	    border-color: @border;
-        border-radius: 10px;
+        border-width: 2px;
+        border-radius: 12px;
     }
 
     mainbox {
@@ -44,7 +46,7 @@
     }
 
     element-icon {
-	    size: 16 px;
+	    size: 22 px;
 	    background-color: inherit;
 	    padding: 0 6 0 0;
 	    alignment: vertical;
@@ -93,6 +95,7 @@
     listview {
 	    columns: 2;
 	    lines: 9;
+	    spacing: 2px;
 	    padding: 8 0;
 	    fixed-height: true;
 	    fixed-columns: true;
@@ -118,5 +121,9 @@
 	    text-color: @selection;
 	    padding: 10 6 0 10;
 	    margin: 0 -2 0 0;
+    }
+
+    placeholder {
+	    text-color: @comment;
     }
 

@@ -6,6 +6,7 @@ local wibox = require("wibox")
 local beautiful = require("beautiful")
 local variables = require("modules.variables")
 local widgets = require("modules.widgets")
+local menu = require("modules.menu")
 local dpi = require("beautiful.xresources").apply_dpi
 
 local screens = {}
@@ -20,14 +21,14 @@ local function set_wallpaper(s)
     wallpaper.apply(s)
 end
 
-local function pill(content)
+local function pill(content, bg)
     return wibox.widget {
         {
             content,
             left = 6, right = 6,
             widget = wibox.container.margin,
         },
-        bg = beautiful.bg_normal .. BAR_ALPHA,
+        bg = bg or beautiful.bg_normal .. BAR_ALPHA,
         shape = function(cr, w, h) gears.shape.rounded_rect(cr, w, h, dpi(10)) end,
         widget = wibox.container.background,
     }
@@ -55,14 +56,15 @@ local function setup(s)
         {
             layout = wibox.layout.align.horizontal,
             expand = "none", -- jam tetap di tengah, klik kiri/kanan tidak tertutup
-            pill { -- left
+            pill({ -- left
                 layout = wibox.layout.fixed.horizontal,
                 spacing = 6,
+                { menu.launcher, right = 2, widget = wibox.container.margin },
                 widgets.taglist(s),
                 separator,
                 widgets.layoutbox(s),
-            },
-            pill(widgets.clock), -- mid
+            }, "#00000000"),
+            pill(widgets.clock, "#00000000"), -- mid
             pill { -- right
                 layout = wibox.layout.fixed.horizontal,
                 spacing = 6,

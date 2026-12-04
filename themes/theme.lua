@@ -11,18 +11,40 @@ local themes_path  = gfs.get_themes_dir()
 local theme = {}
 
 -- fonts and colors
-theme.font = "JetBrainsMono Nerd Font 15"
-
+local fonts = require("themes.fonts")
 local schemes = require("themes.colors")
 local variables = require("modules.variables")
+
+theme.font = fonts.ui
+
+local color_names = { "blue", "purple", "pink", "cyan", "green", "yellow", "orange", "red" }
+local function valid_palette(scheme)
+    if type(scheme) ~= "table" then return false end
+    for _, k in ipairs({ "bg", "bg_alt", "bg_deep", "fg", "muted",
+                        "accent", "primary", "alert", "warn", "ansi" }) do
+        if not scheme[k] then return false end
+    end
+    for _, name in ipairs(color_names) do
+        local group = scheme[name]
+        if type(group) ~= "table" then return false end
+        for _, shade in ipairs({ "main", "soft", "dim" }) do
+            if not group[shade] then return false end
+        end
+    end
+    return true
+end
+
 local c = schemes[variables.colorscheme]
-if not c then
+if not valid_palette(c) then
     local names = {}
-    for name in pairs(schemes) do names[#names + 1] = name end
+    for name, scheme in pairs(schemes) do
+        if valid_palette(scheme) then names[#names + 1] = name end
+    end
     table.sort(names)
+    assert(names[1], "no valid colour scheme in themes/colors.lua")
     c = schemes[names[1]]
     require("awful").spawn({ "notify-send", "-u", "critical", "AwesomeWM theme",
-        "no colorscheme '" .. tostring(variables.colorscheme) .. "', using " .. names[1] }, false)
+        "colorscheme '" .. tostring(variables.colorscheme) .. "' invalid, using " .. names[1] }, false)
 end
 theme.colors = c
 -- theme.wallpaper = variables.wallpaper_dir .. c.wallpaper
@@ -44,6 +66,19 @@ theme.fg_normal   = c.fg
 theme.fg_focus    = c.bg
 theme.fg_urgent   = c.fg
 theme.fg_minimize = c.muted
+
+-- hotkeys popup (built-in default is Monospace 9/8 — too small on hi-dpi)
+theme.hotkeys_font             = fonts.hotkeys
+theme.hotkeys_description_font = fonts.hotkeys_desc
+theme.hotkeys_bg               = c.bg_deep
+theme.hotkeys_fg               = c.fg
+theme.hotkeys_border_width     = dpi(1)
+theme.hotkeys_border_color     = c.bg_alt
+theme.hotkeys_shape            = function(cr, w, h) gears.shape.rounded_rect(cr, w, h, dpi(10)) end
+theme.hotkeys_modifiers_fg     = c.primary
+theme.hotkeys_label_bg         = c.bg_alt
+theme.hotkeys_label_fg         = c.muted
+theme.hotkeys_group_margin     = dpi(8)
 
 -- window borders and gaps
 theme.useless_gap   = dpi(7)

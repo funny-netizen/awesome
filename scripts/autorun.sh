@@ -26,6 +26,7 @@ run /usr/lib/mate-polkit/polkit-mate-authentication-agent-1
 run xsettingsd
 
 # User Services
+run dex -a -s
 run dunst -config "$CFG/dunst/dunstrc"
 run picom --config "$CFG/picom/picom.conf"
 run xsetroot -cursor_name left_ptr

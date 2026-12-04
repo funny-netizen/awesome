@@ -37,10 +37,40 @@ local function pill(widget, bg)
             left = 8, right = 8, top = 4, bottom = 4,
             widget = wibox.container.margin,
         },
-        bg = bg or beautiful.bg_alt .. "40", -- [NOTE] Ubah "40" ke "B0" / "90" untuk mengubah transparansi
+        bg = bg or beautiful.bg_alt .. "90", -- "90" = kontras lebih jelas; "B0" = lebih terang lagi
         shape = rounded,
         widget = wibox.container.background,
     }
+end
+
+-- slide a constrained bar in and out when its pill is clicked
+local function slide_bar(box, full_width)
+    local compact, timer = true, nil
+    local function to(target)
+        local from = box.width or 0
+        if from == target then return end
+        if timer then timer:stop() end
+        timer = gears.timer {
+            timeout = 0.016,
+            callback = function()
+                local step = target > from and 2 or -2
+                local v = from + step
+                if (step > 0 and v >= target) or (step < 0 and v <= target) then
+                    box.width = target
+                    timer:stop()
+                else
+                    box.width = v
+                    from = v
+                end
+            end,
+        }
+        timer:start()
+    end
+    to(0) -- start compact
+    return function()
+        compact = not compact
+        to(compact and 0 or full_width)
+    end
 end
 
 local function read_file(path)
@@ -94,29 +124,55 @@ local function absolute_geo(geo)
     return geo
 end
 
-local function place_below(popup, geo)
+local function place_below(popup, geo, anchor)
     if not geo then return end
     awful.placement.next_to(popup, {
         geometry            = geo,
         preferred_positions = "bottom",
-        preferred_anchors   = "middle",
+        preferred_anchors   = anchor or "middle",
         offset              = { y = POPUP_GAP },
     })
 end
 
+local function place_popup(popup, geo, anchor)
+    if not geo then
+        awful.placement.top(popup, { margins = { top = 50 } })
+        return
+    end
+
+    place_below(popup, geo, anchor) -- horizontal position comes from the pill
+
+    -- start the popup exactly at the top border of the focused window
+    local c = client.focus
+    if c and c.screen == mouse.screen then
+        local y = c:geometry().y
+        local s = c.screen.geometry
+        if y >= geo.y + geo.height and y + popup.height <= s.y + s.height then
+            popup.y = y
+        end
+    end
+end
+
 local function arm_autohide(popup)
     if popup._autohide then return end
-    local timer = gears.timer {
+    local timer -- declared first so the callback can capture it
+    timer = gears.timer {
         timeout     = AUTOHIDE_DELAY,
         single_shot = true,
         autostart   = false,
         callback = function()
             if not popup.visible then return end
             local p = popup:geometry()
-            local mx, my = mouse.coords()
+            local coords = mouse.coords()
+            local mx, my = coords.x, coords.y
             local function inside(g)
-                return g and mx >= g.x - HIDE_MARGIN and mx <= g.x + g.width + HIDE_MARGIN
-                          and my >= g.y - HIDE_MARGIN and my <= g.y + g.height + HIDE_MARGIN
+                if not g then return false end
+                if type(g.x) ~= "number" or type(g.y) ~= "number"
+                   or type(g.width) ~= "number" or type(g.height) ~= "number" then
+                    return false
+                end
+                return mx >= g.x - HIDE_MARGIN and mx <= g.x + g.width + HIDE_MARGIN
+                    and my >= g.y - HIDE_MARGIN and my <= g.y + g.height + HIDE_MARGIN
             end
             if inside(p) or inside(popup._anchor_abs) then return end
             popup.visible = false
@@ -136,17 +192,14 @@ local function watch_anchor(popup, target)
     end)
 end
 
-local function show_popup(popup, target)
+local function show_popup(popup, target, anchor)
     local geo = anchor_at(target)          -- captured while the click is still on the pill
     popup._anchor_abs = absolute_geo(geo)
     popup.visible = true
+    place_popup(popup, geo, anchor)         -- first pass with the current size
     gears.timer.delayed_call(function()
         if not popup.visible then return end
-        if geo then
-            place_below(popup, geo)        -- after the popup has settled its size
-        else
-            awful.placement.top(popup, { margins = { top = 50 } })
-        end
+        place_popup(popup, geo, anchor)     -- corrected once the final size is known
         if popup._autohide then popup._autohide:again() end
     end)
 end
@@ -258,8 +311,8 @@ function widgets.toggle_layout_popup(s, anchor)
         local icon_widget = wibox.widget {
             image = beautiful["layout_" .. l.name],
             resize = true,
-            forced_height = 20,  -- [EDIT DISINI] Ubah ukuran ikon (lebar/tinggi)
-            forced_width = 20,
+            forced_height = 24,  -- [EDIT DISINI] Ubah ukuran ikon (lebar/tinggi)
+            forced_width = 24,
             widget = wibox.widget.imagebox,
         }
 
@@ -285,7 +338,7 @@ function widgets.toggle_layout_popup(s, anchor)
         local clickable_item = wibox.widget {
             {
                 item_widget,
-                left = 8, right = 8, top = 6, bottom = 6, -- [EDIT DISINI] Padding per item layout
+                left = 8, right = 8, top = 4, bottom = 4, -- [EDIT DISINI] Padding per item layout
                 widget = wibox.container.margin,
             },
             widget = wibox.container.background,
@@ -304,12 +357,12 @@ function widgets.toggle_layout_popup(s, anchor)
 
     -- [NOTE] Gabungkan semua item ke dalam popup
     layout_popup.widget.widget = wibox.widget {
-        spacing = 4, -- [EDIT DISINI] Jarak antar baris layout
+        spacing = 2, -- [EDIT DISINI] Jarak antar baris layout
         layout = wibox.layout.fixed.vertical,
         table.unpack(items)
     }
 
-    show_popup(layout_popup, anchor)
+    show_popup(layout_popup, anchor, "front")
 end
 
 -- cpu
@@ -322,13 +375,20 @@ local cpu_bar = wibox.widget {
     shape = gears.shape.rounded_bar,
     widget = wibox.widget.progressbar,
 }
+local cpu_bar_box = wibox.container.constraint()
+cpu_bar_box:set_strategy("exact")
+cpu_bar_box:set_width(0)
+cpu_bar_box:set_widget(wibox.widget {
+    cpu_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
+})
 widgets.cpu = pill(wibox.widget {
     cpu_text,
-    { cpu_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin },
+    cpu_bar_box,
     spacing = 2,
     layout = wibox.layout.fixed.horizontal,
 })
 local cpu_tip = awful.tooltip({ objects = { widgets.cpu }, text = "CPU 0%" })
+widgets.cpu:buttons(buttons { [1] = slide_bar(cpu_bar_box, 58) })
 local cpu_prev = { total = 0, idle = 0 }
 
 function widgets.update_cpu()
@@ -358,13 +418,20 @@ local mem_bar = wibox.widget {
     shape = gears.shape.rounded_bar,
     widget = wibox.widget.progressbar,
 }
+local mem_bar_box = wibox.container.constraint()
+mem_bar_box:set_strategy("exact")
+mem_bar_box:set_width(0)
+mem_bar_box:set_widget(wibox.widget {
+    mem_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
+})
 widgets.memory = pill(wibox.widget {
     mem_text,
-    { mem_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin },
+    mem_bar_box,
     spacing = 2,
     layout = wibox.layout.fixed.horizontal,
 })
 local mem_tip = awful.tooltip({ objects = { widgets.memory }, text = "MEM 0%" })
+widgets.memory:buttons(buttons { [1] = slide_bar(mem_bar_box, 58) })
 
 function widgets.update_mem()
     local info = read_file("/proc/meminfo")
@@ -437,13 +504,20 @@ local gpu_bar = wibox.widget {
     shape = gears.shape.rounded_bar,
     widget = wibox.widget.progressbar,
 }
+local gpu_bar_box = wibox.container.constraint()
+gpu_bar_box:set_strategy("exact")
+gpu_bar_box:set_width(0)
+gpu_bar_box:set_widget(wibox.widget {
+    gpu_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
+})
 widgets.gpu = pill(wibox.widget {
     gpu_text,
-    { gpu_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin },
+    gpu_bar_box,
     spacing = 2,
     layout = wibox.layout.fixed.horizontal,
 })
 local gpu_tip = awful.tooltip({ objects = { widgets.gpu }, text = "GPU 0%" })
+widgets.gpu:buttons(buttons { [1] = slide_bar(gpu_bar_box, 58) })
 
 local vram_text = textbox()
 local vram_bar = wibox.widget {
@@ -454,13 +528,20 @@ local vram_bar = wibox.widget {
     shape = gears.shape.rounded_bar,
     widget = wibox.widget.progressbar,
 }
+local vram_bar_box = wibox.container.constraint()
+vram_bar_box:set_strategy("exact")
+vram_bar_box:set_width(0)
+vram_bar_box:set_widget(wibox.widget {
+    vram_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
+})
 widgets.vram = pill(wibox.widget {
     vram_text,
-    { vram_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin },
+    vram_bar_box,
     spacing = 2,
     layout = wibox.layout.fixed.horizontal,
 })
 local vram_tip = awful.tooltip({ objects = { widgets.vram }, text = "VRAM 0 MiB / 0 MiB" })
+widgets.vram:buttons(buttons { [1] = slide_bar(vram_bar_box, 58) })
 
 widgets.gpu.visible, widgets.vram.visible = false, false
 

@@ -82,4 +82,40 @@ return {
         ansi = { "#15161e", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#7dcfff", "#a9b1d6",
                  "#414868", "#fa9aa8", "#b8e09a", "#ebc99a", "#9ab8fa", "#d1b8fa", "#a3e0ff", "#c0caf5" },
     },
+
+    gruvbox_pastel = {
+        bg = "#282828", bg_alt = "#3c3836", bg_deep = "#1d2021",
+        fg = "#ebdbb2", muted = "#a89984",
+        accent = "#83a598", primary = "#d3869b", alert = "#fb4934", warn = "#fe8019",
+
+        blue   = { main = "#83a598", soft = "#a5c0b5", dim = "#5f7b73" },
+        purple = { main = "#d3869b", soft = "#e0a8b7", dim = "#9e6274" },
+        pink   = { main = "#e78a78", soft = "#efab9d", dim = "#b06b5f" },
+        cyan   = { main = "#7fb9a8", soft = "#a2d1c3", dim = "#5c8a7d" },
+        green  = { main = "#a9b665", soft = "#c3cf8a", dim = "#7f8b4d" },
+        yellow = { main = "#d8a657", soft = "#e6c27a", dim = "#a67e3f" },
+        orange = { main = "#fe8019", soft = "#ffab5e", dim = "#b85f12" },
+        red    = { main = "#fb4934", soft = "#fc8476", dim = "#b83627" },
+
+        ansi = { "#3c3836", "#fb4934", "#b8bb26", "#fabd2f", "#83a598", "#d3869b", "#8ec07c", "#ebdbb2",
+                 "#7c6f64", "#fc8476", "#c3cf8a", "#f2c667", "#a5c0b5", "#e0a8b7", "#a2d1c3", "#fbf1c7" },
+    },
+
+    catppuccin_pastel = {
+        bg = "#1e1e2e", bg_alt = "#313244", bg_deep = "#181825",
+        fg = "#cdd6f4", muted = "#a6adc8",
+        accent = "#89b4fa", primary = "#cba6f7", alert = "#f38ba8", warn = "#fab387",
+
+        blue   = { main = "#89b4fa", soft = "#a9c8fb", dim = "#668ac4" },
+        purple = { main = "#cba6f7", soft = "#dcbffa", dim = "#9b7cc0" },
+        pink   = { main = "#f38ba8", soft = "#f6adc2", dim = "#b76682" },
+        cyan   = { main = "#94e2d5", soft = "#b3ede3", dim = "#6bab9f" },
+        green  = { main = "#a6e3a1", soft = "#c3efbf", dim = "#7cab79" },
+        yellow = { main = "#f9e2af", soft = "#fbecc9", dim = "#c0ae85" },
+        orange = { main = "#fab387", soft = "#fbc9a9", dim = "#bf8768" },
+        red    = { main = "#e8879a", soft = "#f2a9b6", dim = "#b06776" },
+
+        ansi = { "#313244", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#cba6f7", "#94e2d5", "#cdd6f4",
+                 "#585b70", "#f2a9b6", "#c3efbf", "#fbecc9", "#a9c8fb", "#dcbffa", "#b3ede3", "#eff1f5" },
+    },
 }

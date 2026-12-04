@@ -2,7 +2,7 @@
 
 * {
     background-color: @bg;
-    font: "JetBrainsMono Nerd Font 12";
+    font: "JetBrainsMono Nerd Font 13";
 }
 
 configuration {

@@ -13,7 +13,7 @@
     horizontal_padding = 16
     corner_radius = 10
     frame_width = 0
-    frame_color = "#88c0d0"
+    frame_color = "#bd93f9"
     transparency = 0
     notification_limit = 5
     indicate_hidden = yes
@@ -63,22 +63,22 @@
     class = Dunst
 
 [urgency_low]
-    background = "#2e3440"
-    foreground = "#616e88"
-    frame_color = "#3b4252"
+    background = "#282a36"
+    foreground = "#6272a4"
+    frame_color = "#44475a"
     timeout = 5
-    highlight = "#88c0d0"
+    highlight = "#bd93f9"
 
 [urgency_normal]
-    background = "#2e3440"
-    foreground = "#d8dee9"
-    frame_color = "#88c0d0"
+    background = "#282a36"
+    foreground = "#f8f8f2"
+    frame_color = "#bd93f9"
     timeout = 8
-    highlight = "#88c0d0"
+    highlight = "#bd93f9"
 
 [urgency_critical]
-    background = "#2e3440"
-    foreground = "#d8dee9"
-    frame_color = "#bf616a"
+    background = "#282a36"
+    foreground = "#f8f8f2"
+    frame_color = "#ff6e6e"
     timeout = 0
-    highlight = "#bf616a"
+    highlight = "#ff6e6e"
