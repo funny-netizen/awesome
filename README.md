@@ -38,6 +38,7 @@ AwesomeWM 4.3 configuration with a runtime-switchable theme, a three-pill bar
 │   └── widgets.lua       # all bar widgets + calendar & layout popups
 ├── themes/
 │   ├── colors.lua        # color palettes (pure data)
+│   ├── fonts.lua         # UI / hotkeys font sizes (single place)
 │   ├── theme.lua         # palette → beautiful.* variables
 │   └── wallpapers.lua    # scheme → wallpaper filename mapping
 ├── scripts/
@@ -87,7 +88,7 @@ session directly.
 | `flameshot` | screenshot |
 | `thunar`, `geany`, `ONLYOFFICE` | file manager & editor |
 | `librewolf` AppImage | browser (path in `variables.lua`) |
-| `xsettingsd`, `mate-polkit`, `xsetroot` | services from `autorun.sh` |
+| `xsettingsd`, `mate-polkit`, `xsetroot`, `dex` | services from `autorun.sh` |
 | `nvidia-smi` | **optional**, GPU & VRAM widgets |
 | JetBrainsMono Nerd Font, Papirus | icon font & notification icons |
 
@@ -113,15 +114,20 @@ Other frequently adjusted settings:
 - **Bar transparency**: `BAR_ALPHA` in `modules/bar.lua`. Default `"e6"`
   (semi-transparent); use `"00"` for fully transparent.
 - **Popup gap**: `POPUP_GAP` in `modules/widgets.lua`.
+- **Fonts**: UI and hotkeys sizes live in `themes/fonts.lua` (`ui`, `hotkeys`,
+  `hotkeys_desc`). Rofi uses a literal font in `rofi/config.rasi` and
+  `rofi/power.rasi` (rasi variables cannot store a quoted font string).
 
 ## Color system
 
-`themes/colors.lua` contains four palettes:
+`themes/colors.lua` contains six palettes:
 
 - `midnight_pastel`
 - `nord_pastel`
 - `dracula_pastel` (default)
 - `tokyonight_pastel`
+- `gruvbox_pastel`
+- `catppuccin_pastel`
 
 Each palette provides `bg`, `bg_alt`, `fg`, `muted`, `accent`, `primary`,
 `alert`, `warn`, eight derived color groups (`main`/`soft`/`dim`), and 16 ANSI
@@ -150,14 +156,15 @@ The bar is a single transparent wibox containing three separate pills:
 
 | Zone | Contents |
 |---|---|
-| left | taglist, separator, layoutbox (click for layout popup) |
+| left | launcher icon, taglist, separator, layoutbox (click for layout popup) |
 | mid | clock (click for calendar) |
 | right | CPU, MEM, GPU, VRAM, volume, network, bluetooth, systray |
 
-CPU, MEM, GPU, and VRAM share the same format: text label + progress bar
-(~50px) and a tooltip with detailed numbers. GPU/VRAM come from `nvidia-smi`
-every 3 seconds and are hidden automatically if it is unavailable. A battery
-widget also exists in `widgets.lua` but is not placed on the bar.
+CPU, MEM, GPU, and VRAM share the same format: text label + progress bar and a
+tooltip with detailed numbers. Clicking one of those pills slides its progress
+bar open/closed. GPU/VRAM come from `nvidia-smi` every 3 seconds and are hidden
+automatically if it is unavailable. A battery widget also exists in
+`widgets.lua` but is not placed on the bar.
 
 Polling intervals: CPU 2s, MEM 5s, GPU/VRAM 3s, volume 5s, network 10s,
 bluetooth 10s, battery 30s.
@@ -233,7 +240,7 @@ thunar → 3, editor → 4, games → 7, obs → 9).
 
 | Script | Function |
 |---|---|
-| `autorun.sh` | polkit agent, xsettingsd, dunst, picom, cursor; skipped if already running. Log: `~/.cache/awesome/autorun.log` |
+| `autorun.sh` | polkit agent, xsettingsd, `dex` (.desktop autostart), dunst, picom, cursor; skipped if already running. Log: `~/.cache/awesome/autorun.log` |
 | `changevolume up\|down\|mute [quiet]` | pamixer + notification + emit `volume::changed` |
 | `colorscheme [name]` | pick palette via rofi or argument, then restart |
 | `networkmenu` | Wi-Fi on/off, connect/disconnect network, password prompt |
