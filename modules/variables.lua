@@ -19,7 +19,7 @@ M.scripts_dir = M.config_dir .. "scripts/"
 M.theme       = M.config_dir .. "themes/theme.lua"
 M.wallpaper_dir = os.getenv("HOME") .. "/Pictures/Wallpapers/"
 
-M.colorscheme = "dracula_pastel"
+M.colorscheme = "tokyo_night"
 
 M.tags = { "1", "2", "3", "4", "5", "6", "7", "8", "9" }
 

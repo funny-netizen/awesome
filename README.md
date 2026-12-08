@@ -102,7 +102,7 @@ M.editor       = os.getenv("EDITOR") or "fresh"
 M.browser      = os.getenv("HOME") .. "/AppImages/librewolf.appimage"
 M.file_manager = "thunar"
 M.modkey       = "Mod4"          -- Super
-M.colorscheme  = "dracula_pastel"
+M.colorscheme  = "tokyo_night"
 M.tags         = { "1", ..., "9" }
 M.layouts      = { tile, tile.left, fair, fair.horizontal, spiral }
 ```
@@ -120,18 +120,21 @@ Other frequently adjusted settings:
 
 ## Color system
 
-`themes/colors.lua` contains six palettes:
+`themes/colors.lua` contains seven palettes:
 
-- `midnight_pastel`
-- `nord_pastel`
-- `dracula_pastel` (default)
-- `tokyonight_pastel`
-- `gruvbox_pastel`
-- `catppuccin_pastel`
+- `nord`
+- `dracula`
+- `tokyo_night` (default)
+- `catppuccin_latte`
+- `catppuccin_frappe`
+- `catppuccin_macchiato`
+- `catppuccin_mocha`
 
 Each palette provides `bg`, `bg_alt`, `fg`, `muted`, `accent`, `primary`,
-`alert`, `warn`, eight derived color groups (`main`/`soft`/`dim`), and 16 ANSI
-colors for kitty.
+`alert`, `warn`, `bg_deep`, eight derived color groups (`main`/`soft`/`dim`),
+and 16 ANSI colors for kitty. Colors come from the official palettes (Nord,
+Dracula, Tokyo Night, Catppuccin); `bg_deep`, `soft`, and `dim` are derived
+blends.
 
 The flow:
 
@@ -144,7 +147,7 @@ The flow:
 Switch themes via `Super+Shift+t`, or:
 
 ```bash
-~/.config/awesome/scripts/colorscheme tokyonight_pastel
+~/.config/awesome/scripts/colorscheme catppuccin_mocha
 ```
 
 > `rofi/scheme.rasi` and `kitty/current-theme.conf` are GENERATED files — do not
