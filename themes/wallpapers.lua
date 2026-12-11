@@ -19,4 +19,10 @@ return {
         "digital-digital-art-artwork-fantasy-art-drawing-hd-wallpaper-d8562dc820d0acd8506c415eb8e2a49a.jpg",
     catppuccin_mocha   =
         "windows-11-abstract-digital-art-minimalism-dark-background-hd-wallpaper-30e0b5c97f267e73985fc7e6fb1694f8.jpg",
+    rose_pine          =
+        "lust-fullmetal-alchemist-2k-wallpaper-uhdpaper.com-137@5@t.jpg",
+    everblush          =
+        "Naughty Dog.jpg",
+    shades_of_purple   =
+        "wallhaven-1qdyvw.png"
 }

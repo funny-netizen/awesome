@@ -101,6 +101,24 @@ return {
                  "#6272a4", "#ff5555", "#50fa7b", "#f1fa8c", "#bd93f9", "#ff79c6", "#ffb86c", "#ffffff" },
     },
 
+    everblush = {
+        bg = "#141b1e", bg_alt = "#161d1f", bg_deep = "#101618",
+        fg = "#dadada", muted = "#404749",
+        accent = "#809fac", primary = "#b3d2ce", alert = "#d07b1d", warn = "#f4d67a",
+
+        blue   = { main = "#809fac", soft = "#a0b4bc", dim = "#5a717a" },
+        purple = { main = "#b3d2ce", soft = "#c1d5d2", dim = "#7b9290" },
+        pink   = { main = "#ce89df", soft = "#d2a5dd", dim = "#8d639b" },
+        cyan   = { main = "#73a393", soft = "#97b6ac", dim = "#52736a" },
+        green  = { main = "#8ac19c", soft = "#a6cab2", dim = "#618770" },
+        yellow = { main = "#f4d67a", soft = "#ebd79c", dim = "#a6955a" },
+        orange = { main = "#e39af3", soft = "#e0b0ea", dim = "#9b6ea8" },
+        red    = { main = "#d07b1d", soft = "#d49c5f", dim = "#8e591d" },
+
+        ansi = { "#141b1e", "#d07b1d", "#8ac19c", "#f4d67a", "#809fac", "#b3d2ce", "#73a393", "#dadada",
+                 "#404749", "#d07b1d", "#8ac19c", "#f4d67a", "#809fac", "#b3d2ce", "#73a393", "#dadada" },
+    },
+
     nord = {
         bg = "#2e3440", bg_alt = "#3b4252", bg_deep = "#252a33",
         fg = "#d8dee9", muted = "#4c566a",
@@ -117,6 +135,42 @@ return {
 
         ansi = { "#3b4252", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#88c0d0", "#e5e9f0",
                  "#4c566a", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#8fbcbb", "#eceff4" },
+    },
+
+    rose_pine = {
+        bg = "#1f2330", bg_alt = "#232836", bg_deep = "#14121d",
+        fg = "#cedcad", muted = "#7f8394",
+        accent = "#907a9f", primary = "#df8a9c", alert = "#fb4c4d", warn = "#e5a65d",
+
+        blue   = { main = "#907a9f", soft = "#a69ca4", dim = "#685c78" },
+        purple = { main = "#df8a9c", soft = "#d9a7a2", dim = "#9c6676" },
+        pink   = { main = "#ca4f64", soft = "#cb807e", dim = "#8e4052" },
+        cyan   = { main = "#a29c9f", soft = "#b1b2a4", dim = "#747278" },
+        green  = { main = "#a48fa4", soft = "#b3aaa7", dim = "#75697b" },
+        yellow = { main = "#e5a65d", soft = "#ddb979", dim = "#a0784d" },
+        orange = { main = "#eb9781", soft = "#e1af90", dim = "#a46e65" },
+        red    = { main = "#fb4c4d", soft = "#eb7e6f", dim = "#ae3e43" },
+
+        ansi = { "#1f2330", "#fb4c4d", "#a48fa4", "#e5a65d", "#907a9f", "#df8a9c", "#a29c9f", "#cedcad",
+                 "#7f8394", "#fb4c4d", "#a48fa4", "#e5a65d", "#907a9f", "#df8a9c", "#a29c9f", "#cedcad" },
+    },
+
+    shades_of_purple = {
+        bg = "#2D2B55", bg_alt = "#222244", bg_deep = "#242244",
+        fg = "#A599E9", muted = "#69629f",
+        accent = "#7857fe", primary = "#B362FF", alert = "#EC3A37", warn = "#FAD000",
+
+        blue   = { main = "#7857fe", soft = "#886ef7", dim = "#5e48c3" },
+        purple = { main = "#B362FF", soft = "#ae75f7", dim = "#844fc4" },
+        pink   = { main = "#FF628C", soft = "#e075ad", dim = "#b64f79" },
+        cyan   = { main = "#80FCFF", soft = "#8dd9f7", dim = "#63b3c4" },
+        green  = { main = "#3AD900", soft = "#5fc352", dim = "#359c1e" },
+        yellow = { main = "#FAD000", soft = "#dcbd52", dim = "#b2961e" },
+        orange = { main = "#FF9D00", soft = "#e09c52", dim = "#b6751e" },
+        red    = { main = "#EC3A37", soft = "#d35b75", dim = "#a93542" },
+
+        ansi = { "#2D2B55", "#EC3A37", "#3AD900", "#FAD000", "#7857fe", "#B362FF", "#80FCFF", "#A599E9",
+                 "#69629f", "#EC3A37", "#3AD900", "#FAD000", "#7857fe", "#B362FF", "#80FCFF", "#A599E9" },
     },
 
     tokyo_night = {

@@ -24,11 +24,11 @@ M.colorscheme = "tokyo_night"
 M.tags = { "1", "2", "3", "4", "5", "6", "7", "8", "9" }
 
 M.layouts = {
+    awful.layout.suit.spiral,
     awful.layout.suit.tile,
     awful.layout.suit.tile.left,
     awful.layout.suit.fair,
     awful.layout.suit.fair.horizontal,
-    awful.layout.suit.spiral,
 }
 
 return M
