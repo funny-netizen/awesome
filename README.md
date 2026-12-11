@@ -354,3 +354,5 @@ response time is promised.
 
 Licensed under the GNU General Public License v3.0 (GPL-3.0-only). See
 [LICENSE](LICENSE) for the full text.
+
+Copyright (C) 2026 funny-netizen.
