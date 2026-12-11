@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# changemic up|down|mute [quiet]   (quiet = no notification, used by the bar)
+# Same as changevolume, but on PulseAudio's default source (microphone).
+
+case $1 in
+    up)   pamixer --default-source -u; pamixer --default-source -i 5 ;;
+    down) pamixer --default-source -u; pamixer --default-source -d 5 ;;
+    mute) pamixer --default-source -t ;;
+    *)    echo "usage: ${0##*/} up|down|mute [quiet]" >&2; exit 1 ;;
+esac
+
+if [ "$2" != quiet ]; then
+    vol=$(pamixer --default-source --get-volume)
+    if [ "$(pamixer --default-source --get-mute)" = true ]; then
+        notify-send -h string:x-dunst-stack-tag:microphone -h int:value:0 "Microphone: muted"
+    else
+        notify-send -h string:x-dunst-stack-tag:microphone -h "int:value:$vol" "Microphone: ${vol}%"
+    fi
+fi
+
+awesome-client 'awesome.emit_signal("mic::changed")' >/dev/null 2>&1

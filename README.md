@@ -23,7 +23,8 @@ AwesomeWM 4.3 configuration with a runtime-switchable theme, a three-pill bar
 ## Features
 
 - Three-pill top bar: tags and layout picker on the left, clock in the middle,
-  and resource, volume, network, bluetooth, and systray widgets on the right.
+  and resource, volume, microphone, network, bluetooth, and systray widgets on
+  the right.
 - Runtime color schemes with automatic export to rofi, dunst, and kitty.
 - Per-application tag routing, right-side titlebars, and floating dialogs.
 - Dropdown scratchpads for a terminal, pulsemixer, and ncmpcpp.
@@ -59,6 +60,7 @@ AwesomeWM 4.3 configuration with a runtime-switchable theme, a three-pill bar
 ├── scripts/
 │   ├── autorun.sh        # run by rc.lua on every restart
 │   ├── changevolume      # pamixer + notification + volume::changed signal
+│   ├── changemic         # pamixer on default source + mic::changed signal
 │   ├── colorscheme       # switch scheme + restart awesome
 │   ├── networkmenu       # nmcli-based rofi Wi-Fi menu
 │   ├── networkstatus     # source-aware status for the bar network pill
@@ -106,14 +108,14 @@ The table lists the Arch Linux packages and external tools used on this machine.
 | `rofi` | app launcher, power menu, network menu, colorscheme picker |
 | `dunst`, `dunstctl` | notifications |
 | `picom` | shadow, blur, animations, dim unfocused |
-| `pamixer` | volume |
+| `pamixer` | volume and microphone (default source) |
 | `networkmanager` + `network-manager-applet` (`nmcli`, `nm-connection-editor`) or `dhcpcd` + `iproute2` (`ip`) | network widget & menu |
 | `bluez-utils` (`bluetoothctl`) | bluetooth widget |
 | `flameshot` | screenshot |
 | `thunar`, `geany`, `ONLYOFFICE` | file manager & editor |
 | `fresh` | fallback editor when `$EDITOR` is unset |
 | `lxtask` | task manager (`Alt + Ctrl + Delete`) |
-| `pavucontrol-qt` | volume pill left-click, on tab 3 (`-t 3`) |
+| `pavucontrol-qt` | volume pill left-click tab 3 (`-t 3`), mic pill tab 4 (`-t 4`) |
 | `pulsemixer`, `ncmpcpp`, `ranger`, `pavucontrol` | scratchpads |
 | `librewolf` AppImage | browser (path in `variables.lua`) |
 | `xsettingsd`, `mate-polkit`, `xorg-xsetroot`, `dex` | services from `autorun.sh` |
@@ -222,14 +224,14 @@ The bar is one wibox with three pill containers:
 |---|---|
 | left | launcher icon, taglist, separator, layoutbox (click for layout popup) |
 | mid | clock (click for calendar) |
-| right | CPU, MEM, GPU, VRAM, volume, network, bluetooth, systray |
+| right | CPU, MEM, GPU, VRAM, volume, microphone, network, bluetooth, systray |
 
 The taglist filters to non-empty tags, so `Super + 1..9` remains the direct way
-to switch to an empty tag. The volume pill stays compact (level icon only) and
-its slider animates open on volume change, hover, or click. It collapses after
-~4s idle or as soon as the pointer leaves the pill. Left-click also opens
-`pavucontrol-qt` on its audio (tab 3), right-click mutes, and scroll changes
-volume.
+to switch to an empty tag. Volume and microphone pills stay compact (level icon
+only) and their sliders animate open on level change, hover, or click. Each
+collapses after ~4s idle or as soon as the pointer leaves the pill. Volume
+left-click opens `pavucontrol-qt` on tab 3 (audio), microphone left-click on tab
+4 (input devices); right-click mutes and scroll up/down changes the level.
 
 The network pill uses `scripts/networkstatus`: it prefers NetworkManager when
 `nmcli` can reach the daemon, otherwise dhcpcd, otherwise the kernel state from
@@ -246,8 +248,8 @@ automatically if it is unavailable. A battery widget also exists in
 `widgets.lua` but is not placed on the bar. The screenshot, power, and
 window-title widgets are defined there too, but are not placed on the bar.
 
-Polling intervals: CPU 2s, MEM 5s, GPU/VRAM 3s, volume 5s, network 10s,
-bluetooth 10s, battery 30s.
+Polling intervals: CPU 2s, MEM 5s, GPU/VRAM 3s, volume 5s, microphone 5s,
+network 10s, bluetooth 10s, battery 30s.
 
 Calendar and layout popups close automatically ~0.3s after the cursor leaves
 the popup and its anchor pill.
@@ -325,6 +327,7 @@ thunar → 3, Geany/ONLYOFFICE → 4, GitHub Desktop → 5, games → 7, obs →
 |---|---|
 | `autorun.sh` | polkit agent, xsettingsd, `dex` (.desktop autostart), dunst, picom, cursor; skipped if already running. Log: `~/.cache/awesome/autorun.log` |
 | `changevolume up\|down\|mute [quiet]` | pamixer + notification + emit `volume::changed` |
+| `changemic up\|down\|mute [quiet]` | pamixer on the default source + notification + emit `mic::changed` |
 | `colorscheme [name]` | pick palette via rofi or argument, then restart |
 | `networkstatus` | source-aware status for the network pill: nmcli → dhcpcd → `ip`; output glyph/label/source/state |
 | `networkmenu` | Wi-Fi on/off, connect/disconnect network, password prompt (used by network pill only when NetworkManager is active) |

@@ -73,6 +73,79 @@ local function slide_bar(box, full_width)
     end
 end
 
+-- a collapsible bar: compact by default, animates open on expand(), then
+-- collapses after `idle` seconds or as soon as the pointer leaves the pill
+local function expandable_bar(full_width, idle)
+    local box = wibox.container.constraint()
+    box:set_strategy("exact")
+    box:set_width(0)
+    local hovered = false
+    local anim_timer, collapse_timer = nil, nil
+
+    local function stop_anim()
+        if anim_timer then anim_timer:stop(); anim_timer = nil end
+    end
+    local function stop_collapse()
+        if collapse_timer then collapse_timer:stop(); collapse_timer = nil end
+    end
+
+    -- animate the constraint width, running on_done once the target is reached
+    local function to_width(target, on_done)
+        local from = box.width or 0
+        if from == target then
+            if on_done then on_done() end
+            return
+        end
+        stop_anim()
+        anim_timer = gears.timer {
+            timeout = 0.016,
+            callback = function()
+                local step = target > from and 2 or -2
+                local v = from + step
+                if (step > 0 and v >= target) or (step < 0 and v <= target) then
+                    box.width = target
+                    stop_anim()
+                    if on_done then on_done() end
+                else
+                    box.width = v
+                    from = v
+                end
+            end,
+        }
+        anim_timer:start()
+    end
+
+    -- forward declarations: the idle timer and collapse call each other
+    local expand, collapse
+    local function schedule_collapse()
+        stop_collapse()
+        if hovered then return end -- stay open while the pointer rests on the pill
+        collapse_timer = gears.timer {
+            timeout = idle or 4,
+            callback = function()
+                collapse_timer = nil
+                collapse()
+            end,
+        }
+        collapse_timer:start()
+    end
+    expand = function()
+        stop_collapse() -- reset the idle countdown on every new trigger
+        to_width(full_width, schedule_collapse)
+    end
+    collapse = function()
+        if hovered then return end
+        stop_collapse()
+        to_width(0)
+    end
+
+    local function bind(p)
+        p:connect_signal("mouse::enter", function() hovered = true; expand() end)
+        p:connect_signal("mouse::leave", function() hovered = false; collapse() end)
+    end
+    return box, expand, bind
+end
+
 local function read_file(path)
     local f = io.open(path)
     if not f then return "" end
@@ -445,10 +518,7 @@ function widgets.update_mem()
         percent, (total - avail) / 1048576, total / 1048576)
 end
 
--- volume (expandable slider)
--- Compact by default: only the current-level glyph shows. The bar is wrapped in
--- a constraint whose width animates from 0 (hidden) to `volume_full_width`
--- (visible) whenever the slider is needed.
+-- volume (expandable slider): compact level glyph until change/hover/click
 local vol_text = textbox()
 local vol_bar = wibox.widget {
     max_value = 100,
@@ -458,10 +528,7 @@ local vol_bar = wibox.widget {
     shape = gears.shape.rounded_bar,
     widget = wibox.widget.progressbar,
 }
-local volume_full_width = 66
-local volume_box = wibox.container.constraint()
-volume_box:set_strategy("exact")
-volume_box:set_width(0)
+local volume_box, expand_volume, bind_volume = expandable_bar(66, 4)
 volume_box:set_widget(wibox.widget {
     vol_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
 })
@@ -471,81 +538,9 @@ widgets.volume = pill(wibox.widget {
     spacing = 2,
     layout = wibox.layout.fixed.horizontal,
 })
+bind_volume(widgets.volume)
 
 local vol_tip = awful.tooltip({ objects = { widgets.volume }, text = "volume 0%" })
-
--- expand/collapse state machine
-local expanded, hovered = false, false
-local anim_timer, collapse_timer = nil, nil
-
-local function stop_anim()
-    if anim_timer then anim_timer:stop(); anim_timer = nil end
-end
-local function stop_collapse()
-    if collapse_timer then collapse_timer:stop(); collapse_timer = nil end
-end
-
--- animate the constraint width, running on_done once the target width is reached
-local function to_width(target, on_done)
-    local from = volume_box.width or 0
-    if from == target then
-        if on_done then on_done() end
-        return
-    end
-    stop_anim()
-    anim_timer = gears.timer {
-        timeout = 0.016,
-        callback = function()
-            local step = target > from and 2 or -2
-            local v = from + step
-            if (step > 0 and v >= target) or (step < 0 and v <= target) then
-                volume_box.width = target
-                stop_anim()
-                if on_done then on_done() end
-            else
-                volume_box.width = v
-                from = v
-            end
-        end,
-    }
-    anim_timer:start()
-end
-
--- forward declarations: schedule_collapse and expand/collapse call each other
-local expand, collapse
-local function schedule_collapse()
-    stop_collapse()
-    if hovered then return end -- keep the slider open while the pointer rests on it
-    collapse_timer = gears.timer {
-        timeout = 4,
-        callback = function()
-            collapse_timer = nil
-            collapse()
-        end,
-    }
-    collapse_timer:start()
-end
-expand = function()
-    expanded = true
-    stop_collapse() -- reset the idle countdown on every new trigger
-    to_width(volume_full_width, schedule_collapse)
-end
-collapse = function()
-    if hovered then return end
-    expanded = false
-    stop_collapse()
-    to_width(0)
-end
-
--- hover expands and keeps the slider open; leaving collapses immediately
-widgets.volume:connect_signal("mouse::enter", function()
-    hovered = true
-    expand()
-end)
-widgets.volume:connect_signal("mouse::leave", function()
-    hovered = false
-    collapse()
-end)
 
 local last_level = nil
 function widgets.update_volume()
@@ -566,7 +561,7 @@ function widgets.update_volume()
         vol_tip.text = "volume " .. level .. "%"
         -- also expand on external changes (e.g. pavucontrol) caught by polling;
         -- skip the very first reading so the pill starts compact
-        if last_level ~= nil and last_level ~= level then expand() end
+        if last_level ~= nil and last_level ~= level then expand_volume() end
         last_level = level
     end)
 end
@@ -574,13 +569,66 @@ end
 local changevolume = variables.scripts_dir .. "changevolume "
 awesome.connect_signal("volume::changed", function()
     widgets.update_volume()
-    expand()
+    expand_volume()
 end)
 widgets.volume:buttons(buttons {
-    [1] = function() expand(); awful.spawn("pavucontrol-qt -t 3", false) end,
-    [3] = function() expand(); awful.spawn(changevolume .. "mute quiet", false) end,
-    [4] = function() expand(); awful.spawn(changevolume .. "up quiet", false) end,
-    [5] = function() expand(); awful.spawn(changevolume .. "down quiet", false) end,
+    [1] = function() expand_volume(); awful.spawn("pavucontrol-qt -t 3", false) end,
+    [3] = function() expand_volume(); awful.spawn(changevolume .. "mute quiet", false) end,
+    [4] = function() expand_volume(); awful.spawn(changevolume .. "up quiet", false) end,
+    [5] = function() expand_volume(); awful.spawn(changevolume .. "down quiet", false) end,
+})
+
+-- microphone (same expandable slider, on the default source)
+local mic_text = textbox()
+local mic_bar = wibox.widget {
+    max_value = 100,
+    forced_width = 66,
+    color = beautiful.accent,
+    background_color = beautiful.bg_alt .. "80",
+    shape = gears.shape.rounded_bar,
+    widget = wibox.widget.progressbar,
+}
+local mic_box, expand_mic, bind_mic = expandable_bar(66, 4)
+mic_box:set_widget(wibox.widget {
+    mic_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
+})
+widgets.mic = pill(wibox.widget {
+    mic_text,
+    mic_box,
+    spacing = 2,
+    layout = wibox.layout.fixed.horizontal,
+})
+bind_mic(widgets.mic)
+
+local mic_tip = awful.tooltip({ objects = { widgets.mic }, text = "microphone 0%" })
+
+local last_mic_level = nil
+function widgets.update_mic()
+    awful.spawn.easy_async("pamixer --default-source --get-volume-human", function(out)
+        local level = tonumber(out:match("%d+")) or 0
+        local glyph = "󰍬 " -- nf-md-microphone
+        if out:find("muted") then
+            glyph, level = "󰍭 ", 0 -- nf-md-microphone_off
+        end
+        mic_text.markup = colored(glyph, beautiful.primary)
+        mic_bar.value = level
+        mic_tip.text = "microphone " .. level .. "%"
+        -- skip the very first reading so the pill starts compact
+        if last_mic_level ~= nil and last_mic_level ~= level then expand_mic() end
+        last_mic_level = level
+    end)
+end
+
+local changemic = variables.scripts_dir .. "changemic "
+awesome.connect_signal("mic::changed", function()
+    widgets.update_mic()
+    expand_mic()
+end)
+widgets.mic:buttons(buttons {
+    [1] = function() expand_mic(); awful.spawn("pavucontrol-qt -t 4", false) end,
+    [3] = function() expand_mic(); awful.spawn(changemic .. "mute quiet", false) end,
+    [4] = function() expand_mic(); awful.spawn(changemic .. "up quiet", false) end,
+    [5] = function() expand_mic(); awful.spawn(changemic .. "down quiet", false) end,
 })
 
 -- gpu / vram (nvidia-smi)
@@ -816,6 +864,7 @@ local pollers = {
     { widgets.update_mem, 5 },
     { widgets.update_gpu, 3 },
     { widgets.update_volume, 5 },
+    { widgets.update_mic, 5 },
     { widgets.update_battery, 30 },
     { widgets.update_network, 10 },
     { widgets.update_bluetooth, 10 },

@@ -73,6 +73,7 @@ local function setup(s)
                 widgets.gpu,
                 widgets.vram,
                 widgets.volume,
+                widgets.mic,
                 widgets.network,
                 widgets.bluetooth,
                 { widgets.systray, left = 2, right = 8, top = 4, bottom = 4, widget = wibox.container.margin },
