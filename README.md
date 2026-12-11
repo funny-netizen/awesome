@@ -225,9 +225,11 @@ The bar is one wibox with three pill containers:
 | right | CPU, MEM, GPU, VRAM, volume, network, bluetooth, systray |
 
 The taglist filters to non-empty tags, so `Super + 1..9` remains the direct way
-to switch to an empty tag. The volume pill uses left-click to open
-`pavucontrol-qt` on its audio (tab 3), right-click for mute, and scroll
-up/down for volume.
+to switch to an empty tag. The volume pill stays compact (level icon only) and
+its slider animates open on volume change, hover, or click. It collapses after
+~4s idle or as soon as the pointer leaves the pill. Left-click also opens
+`pavucontrol-qt` on its audio (tab 3), right-click mutes, and scroll changes
+volume.
 
 The network pill uses `scripts/networkstatus`: it prefers NetworkManager when
 `nmcli` can reach the daemon, otherwise dhcpcd, otherwise the kernel state from

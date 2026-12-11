@@ -445,7 +445,10 @@ function widgets.update_mem()
         percent, (total - avail) / 1048576, total / 1048576)
 end
 
--- volume
+-- volume (expandable slider)
+-- Compact by default: only the current-level glyph shows. The bar is wrapped in
+-- a constraint whose width animates from 0 (hidden) to `volume_full_width`
+-- (visible) whenever the slider is needed.
 local vol_text = textbox()
 local vol_bar = wibox.widget {
     max_value = 100,
@@ -455,22 +458,102 @@ local vol_bar = wibox.widget {
     shape = gears.shape.rounded_bar,
     widget = wibox.widget.progressbar,
 }
-
+local volume_full_width = 66
+local volume_box = wibox.container.constraint()
+volume_box:set_strategy("exact")
+volume_box:set_width(0)
+volume_box:set_widget(wibox.widget {
+    vol_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin,
+})
 widgets.volume = pill(wibox.widget {
     vol_text,
-    { vol_bar, left = 4, right = 4, top = 13, bottom = 13, widget = wibox.container.margin },
+    volume_box,
     spacing = 2,
     layout = wibox.layout.fixed.horizontal,
 })
 
 local vol_tip = awful.tooltip({ objects = { widgets.volume }, text = "volume 0%" })
 
+-- expand/collapse state machine
+local expanded, hovered = false, false
+local anim_timer, collapse_timer = nil, nil
+
+local function stop_anim()
+    if anim_timer then anim_timer:stop(); anim_timer = nil end
+end
+local function stop_collapse()
+    if collapse_timer then collapse_timer:stop(); collapse_timer = nil end
+end
+
+-- animate the constraint width, running on_done once the target width is reached
+local function to_width(target, on_done)
+    local from = volume_box.width or 0
+    if from == target then
+        if on_done then on_done() end
+        return
+    end
+    stop_anim()
+    anim_timer = gears.timer {
+        timeout = 0.016,
+        callback = function()
+            local step = target > from and 2 or -2
+            local v = from + step
+            if (step > 0 and v >= target) or (step < 0 and v <= target) then
+                volume_box.width = target
+                stop_anim()
+                if on_done then on_done() end
+            else
+                volume_box.width = v
+                from = v
+            end
+        end,
+    }
+    anim_timer:start()
+end
+
+-- forward declarations: schedule_collapse and expand/collapse call each other
+local expand, collapse
+local function schedule_collapse()
+    stop_collapse()
+    if hovered then return end -- keep the slider open while the pointer rests on it
+    collapse_timer = gears.timer {
+        timeout = 4,
+        callback = function()
+            collapse_timer = nil
+            collapse()
+        end,
+    }
+    collapse_timer:start()
+end
+expand = function()
+    expanded = true
+    stop_collapse() -- reset the idle countdown on every new trigger
+    to_width(volume_full_width, schedule_collapse)
+end
+collapse = function()
+    if hovered then return end
+    expanded = false
+    stop_collapse()
+    to_width(0)
+end
+
+-- hover expands and keeps the slider open; leaving collapses immediately
+widgets.volume:connect_signal("mouse::enter", function()
+    hovered = true
+    expand()
+end)
+widgets.volume:connect_signal("mouse::leave", function()
+    hovered = false
+    collapse()
+end)
+
+local last_level = nil
 function widgets.update_volume()
     awful.spawn.easy_async("pamixer --get-volume-human", function(out)
         local level = tonumber(out:match("%d+")) or 0
         local glyph = " "
         if out:find("muted") then
-            glyph, level = "", 0
+            glyph, level = "󰖁 ", 0
         elseif level < 25 then
             glyph = " "
         elseif level < 50 then
@@ -481,18 +564,24 @@ function widgets.update_volume()
         vol_text.markup = colored(glyph, beautiful.primary)
         vol_bar.value = level
         vol_tip.text = "volume " .. level .. "%"
+        -- also expand on external changes (e.g. pavucontrol) caught by polling;
+        -- skip the very first reading so the pill starts compact
+        if last_level ~= nil and last_level ~= level then expand() end
+        last_level = level
     end)
 end
 
 local changevolume = variables.scripts_dir .. "changevolume "
+awesome.connect_signal("volume::changed", function()
+    widgets.update_volume()
+    expand()
+end)
 widgets.volume:buttons(buttons {
-    [1] = function() awful.spawn("pavucontrol-qt -t 3", false) end,
-    [3] = function() awful.spawn(changevolume .. "mute quiet", false) end,
-    [4] = function() awful.spawn(changevolume .. "up quiet", false) end,
-    [5] = function() awful.spawn(changevolume .. "down quiet", false) end,
+    [1] = function() expand(); awful.spawn("pavucontrol-qt -t 3", false) end,
+    [3] = function() expand(); awful.spawn(changevolume .. "mute quiet", false) end,
+    [4] = function() expand(); awful.spawn(changevolume .. "up quiet", false) end,
+    [5] = function() expand(); awful.spawn(changevolume .. "down quiet", false) end,
 })
-
-awesome.connect_signal("volume::changed", widgets.update_volume)
 
 -- gpu / vram (nvidia-smi)
 local gpu_text = textbox()
