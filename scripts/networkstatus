@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# networkstatus: source-aware network state for the AwesomeWM bar.
+# Output (tab-separated): <glyph> <label> <source> <state>
+# Priority: NetworkManager -> dhcpcd -> kernel state. Read-only, no root needed.
+
+set -u
+
+WIFI_GLYPH='󰤨 '
+ETH_GLYPH='󰈀 '
+OFFLINE_GLYPH='󰤮 '
+
+offline() {
+    local source=${1:-none}
+    printf '%s\toffline\t%s\toffline\n' "$OFFLINE_GLYPH" "$source"
+}
+
+is_wifi() {
+    local iface=$1
+    [ -d "/sys/class/net/$iface/wireless" ] && return 0
+    case "$iface" in
+        wlan*|wlp*|wl*) return 0 ;;
+    esac
+    return 1
+}
+
+# 1. NetworkManager: only when nmcli can actually talk to the daemon.
+if command -v nmcli >/dev/null 2>&1; then
+    nm_state=$(nmcli -t -f STATE general 2>/dev/null) || nm_state=""
+    if [ -n "$nm_state" ]; then
+        conn=$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null |
+            awk -F: '$2 == "connected" && $1 != "loopback" { print; exit }')
+        connectivity=$(nmcli -t -f CONNECTIVITY general 2>/dev/null)
+
+        if [ "$nm_state" = "connected" ] && [ -n "$conn" ] && [ "$connectivity" != "none" ]; then
+            type=${conn%%:*}
+            rest=${conn#*:}
+            name=${rest#*:}
+            [ -n "$name" ] || name="$type"
+            [ -n "$connectivity" ] && [ "$connectivity" != "full" ] &&
+                name="$name ($connectivity)"
+            if [ "$type" = "wifi" ] || [ "$type" = "wireless" ]; then
+                glyph=$WIFI_GLYPH
+            else
+                glyph=$ETH_GLYPH
+            fi
+            printf '%s\t%s\tnm\tonline\n' "$glyph" "$name"
+            exit 0
+        fi
+
+        offline "nm"
+        exit 0
+    fi
+fi
+
+# 2. dhcpcd: daemon is running, so read the kernel state it maintains.
+if command -v pgrep >/dev/null 2>&1 && pgrep -x dhcpcd >/dev/null 2>&1; then
+    if command -v ip >/dev/null 2>&1; then
+        iface=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2; exit}')
+        if [ -n "$iface" ] && ip -4 -o route show default dev "$iface" >/dev/null 2>&1; then
+            addr=$(ip -4 -o addr show dev "$iface" scope global 2>/dev/null | awk '{print $4; exit}')
+            addr=${addr%%/*}
+            if is_wifi "$iface"; then glyph=$WIFI_GLYPH; else glyph=$ETH_GLYPH; fi
+            label="$iface"
+            [ -n "$addr" ] && label="$label $addr"
+            printf '%s\t%s\tdhcpcd\tonline\n' "$glyph" "$label"
+            exit 0
+        fi
+    fi
+    offline "dhcpcd"
+    exit 0
+fi
+
+# 3. No known manager: still online if the kernel has a default route + address.
+if command -v ip >/dev/null 2>&1; then
+    iface=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2; exit}')
+    if [ -n "$iface" ] && ip -4 -o route show default dev "$iface" >/dev/null 2>&1; then
+        addr=$(ip -4 -o addr show dev "$iface" scope global 2>/dev/null | awk '{print $4; exit}')
+        addr=${addr%%/*}
+        if is_wifi "$iface"; then glyph=$WIFI_GLYPH; else glyph=$ETH_GLYPH; fi
+        label="$iface"
+        [ -n "$addr" ] && label="$label $addr"
+        printf '%s\t%s\tgeneric\tonline\n' "$glyph" "$label"
+        exit 0
+    fi
+fi
+
+offline "generic"

@@ -591,23 +591,32 @@ local net_text = textbox()
 widgets.network = pill(net_text)
 local net_tip = awful.tooltip({ objects = { widgets.network }, text = "offline" })
 
+local net_status_cmd = variables.scripts_dir .. "networkstatus"
+local net_source = "unknown"
+
 function widgets.update_network()
-    awful.spawn.easy_async("nmcli -t -f TYPE,STATE,CONNECTION device", function(out)
-        local glyph, name = " 󰤮 ", "offline"
-        for kind, state, conn in out:gmatch("([^:\n]+):([^:\n]+):([^\n]*)") do
-            if state == "connected" and kind ~= "loopback" then
-                glyph = kind == "wifi" and " 󰤨 " or " 󰈀 "
-                name = conn
-                break
-            end
+    awful.spawn.easy_async(net_status_cmd, function(out)
+        local glyph, name, source, state =
+            out:match("([^\t]+)\t([^\t]*)\t([^\t]*)\t([^\t\n]+)")
+        if not glyph then
+            glyph, name, source, state = "󰤮 ", "offline", "error", "offline"
         end
-        net_text.markup = colored(glyph, beautiful.primary)
-        net_tip.text = name
+
+        net_source = source
+        local color = state == "offline" and beautiful.muted or beautiful.primary
+        net_text.markup = colored(glyph, color)
+        net_tip.text = name ~= "" and name or ("offline (" .. source .. ")")
     end)
 end
 
 widgets.network:buttons(buttons {
-    [1] = function() awful.spawn(variables.scripts_dir .. "networkmenu", false) end,
+    [1] = function()
+        if net_source == "nm" then
+            awful.spawn(variables.scripts_dir .. "networkmenu", false)
+        else
+            awful.spawn({ "notify-send", "Network", net_tip.text }, false)
+        end
+    end,
 })
 awesome.connect_signal("network::changed", widgets.update_network)
 
