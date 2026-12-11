@@ -486,7 +486,7 @@ end
 
 local changevolume = variables.scripts_dir .. "changevolume "
 widgets.volume:buttons(buttons {
-    [1] = function() awful.spawn("pavucontrol-qt", false) end,
+    [1] = function() awful.spawn("pavucontrol-qt -t 3", false) end,
     [3] = function() awful.spawn(changevolume .. "mute quiet", false) end,
     [4] = function() awful.spawn(changevolume .. "up quiet", false) end,
     [5] = function() awful.spawn(changevolume .. "down quiet", false) end,

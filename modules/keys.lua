@@ -146,7 +146,7 @@ function keybindings.init()
                   {description = "mute", group = "media"}),
         awful.key({ modkey }, "Print", shell("flameshot full --path ~/Pictures/Screenshots//"),
                   {description = "screenshot", group = "media"}),
-        awful.key({}, "Print", shell("flameshot gui --path ~/Pictures/Screenshots//"),
+        awful.key({}, "Print", shell("flameshot gui"),
                   {description = "screenshot region", group = "media"})
     )
 

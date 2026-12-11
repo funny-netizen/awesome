@@ -113,7 +113,7 @@ The table lists the Arch Linux packages and external tools used on this machine.
 | `thunar`, `geany`, `ONLYOFFICE` | file manager & editor |
 | `fresh` | fallback editor when `$EDITOR` is unset |
 | `lxtask` | task manager (`Alt + Ctrl + Delete`) |
-| `pavucontrol-qt` | volume pill left-click |
+| `pavucontrol-qt` | volume pill left-click, on tab 3 (`-t 3`) |
 | `pulsemixer`, `ncmpcpp`, `ranger`, `pavucontrol` | scratchpads |
 | `librewolf` AppImage | browser (path in `variables.lua`) |
 | `xsettingsd`, `mate-polkit`, `xorg-xsetroot`, `dex` | services from `autorun.sh` |
@@ -225,8 +225,9 @@ The bar is one wibox with three pill containers:
 | right | CPU, MEM, GPU, VRAM, volume, network, bluetooth, systray |
 
 The taglist filters to non-empty tags, so `Super + 1..9` remains the direct way
-to switch to an empty tag. The volume pill uses left-click for `pavucontrol-qt`,
-right-click for mute, and scroll up/down for volume.
+to switch to an empty tag. The volume pill uses left-click to open
+`pavucontrol-qt` on its audio (tab 3), right-click for mute, and scroll
+up/down for volume.
 
 The network pill uses `scripts/networkstatus`: it prefers NetworkManager when
 `nmcli` can reach the daemon, otherwise dhcpcd, otherwise the kernel state from
